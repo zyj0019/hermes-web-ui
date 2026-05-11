@@ -1,0 +1,35 @@
+Hermes Web UI 已成功部署到 {{ .Release.Namespace }} 命名空间！
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  🏠  Web UI 地址:
+{{- if .Values.ingress.enabled }}
+{{- range .Values.ingress.hosts }}
+    https://{{ .host }}
+{{- end }}
+{{- else }}
+    kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "hermes-web-ui.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+    然后访问 http://localhost:{{ .Values.service.port }}
+{{- end }}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  📋 下一步操作:
+
+  1️⃣ 等待 Pod 就绪（首次启动需要 60-90 秒初始化 Agent）:
+       kubectl wait --for=condition=ready pod -l app.kubernetes.io/instance={{ .Release.Name }} -n {{ .Release.Namespace }} --timeout=180s
+
+  2️⃣ 查看启动日志:
+       kubectl logs -f deployment/{{ include "hermes-web-ui.fullname" . }} -n {{ .Release.Namespace }}
+
+  3️⃣ 在 Web UI 中配置 AI 模型和平台渠道（微信 / Telegram 等）
+
+  4️⃣ 数据持久化在 PVC 中:
+       kubectl get pvc -n {{ .Release.Namespace }}
+
+  ⚠️  注意:
+  - 单容器模式：webui 镜像内置 hermes-agent，启动时自动拉起 Gateway
+  - 微信扫码登录需要浏览器能访问 Web UI
+  - 不要扩容超过 1 个副本（Gateway 为有状态服务）
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

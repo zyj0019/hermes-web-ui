@@ -1,0 +1,135 @@
+# Default values for hermes-web-ui Helm chart.
+# Designed for k3s with local-path provisioner.
+# Single-container mode: webui image (built FROM hermes-agent) includes the agent binary.
+
+# -- Number of replicas (should be 1 — gateway is stateful)
+replicaCount: 1
+
+# -- Image configuration (webui image is built FROM hermes-agent, contains both)
+image:
+  repository: hermes-web-ui-local
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# -- Image pull secrets for private registries
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# -- Service account configuration
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# -- Pod security context (applied to all containers)
+# Base image (nousresearch/hermes-agent) creates "hermes" user with UID 10000.
+# WebUI Dockerfile overrides HOME/HERMES_HOME to /home/agent/.hermes.
+# Using UID 10000 ensures file ownership matches the base image's user.
+podSecurityContext:
+  runAsUser: 10000
+  runAsGroup: 10000
+  fsGroup: 10000
+  fsGroupChangePolicy: "OnRootMismatch"
+
+# -- Container-level security context
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: false
+
+# -- WebUI container configuration
+webui:
+  # -- Container name
+  name: hermes-webui
+  # -- Upstream port (GatewayManager spawns hermes gateway on this port)
+  upstreamPort: 8642
+  # -- Web UI service port
+  port: 6060
+  # -- Resource limits
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 3000m
+      memory: 4Gi
+  # -- Liveness probe
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: 6060
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 10
+    failureThreshold: 5
+  # -- Readiness probe
+  readinessProbe:
+    httpGet:
+      path: /health
+      port: 6060
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 5
+  # -- Auth: set to true to disable login authentication
+  authDisabled: false
+  # -- Auth: custom auth token (auto-generated if empty)
+  authToken: ""
+  # -- CORS origins (default allows all)
+  corsOrigins: "*"
+  # -- Extra environment variables for webui container
+  extraEnv: []
+  # -- Environment variables from existing ConfigMaps/Secrets
+  extraEnvFrom: []
+
+# -- Persistence configuration
+persistence:
+  enabled: true
+  # -- Storage class name (k3s default: local-path)
+  storageClass: "local-path"
+  accessMode: ReadWriteOnce
+  size: 10Gi
+  annotations: {}
+  existingClaim: ""
+  mountPath: /home/agent/.hermes
+  webuiSubPath: hermes-web-ui
+
+# -- Network configuration
+service:
+  type: ClusterIP
+  port: 6060
+  agentPort: 8642
+  annotations: {}
+
+# -- Ingress configuration
+ingress:
+  enabled: false
+  className: "traefik"
+  annotations: {}
+  hosts:
+    - host: hermes.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# -- Horizontal Pod Autoscaling (not recommended for stateful agent)
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+extraVolumes: []
+webuiExtraVolumeMounts: []

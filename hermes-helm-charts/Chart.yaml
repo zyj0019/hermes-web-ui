@@ -1,0 +1,22 @@
+apiVersion: v2
+name: hermes-web-ui
+description: Hermes Web UI — Self-hosted AI chat dashboard for Hermes Agent with multi-platform integration (WeChat, Telegram, Discord, etc.)
+type: application
+version: 0.5.13
+appVersion: "0.5.13"
+keywords:
+  - hermes
+  - ai-agent
+  - chatbot
+  - llm
+  - weixin
+  - telegram
+  - discord
+home: https://github.com/EKKOLearnAI/hermes-web-ui
+sources:
+  - https://github.com/EKKOLearnAI/hermes-web-ui
+maintainers:
+  - name: hermes-web-ui
+kubeVersion: ">=1.21.0-0"
+annotations:
+  artifacthub.io/category: ai-machine-learning

@@ -1,0 +1,33 @@
+# k3s 快速部署配置
+# 用法: helm install hermes-web-ui . -f values-k3s.yaml -n hermes --create-namespace
+
+replicaCount: 1
+
+image:
+  repository: registry.dfec.com.cn/fangine-dev/hermes-web
+  tag: 0.5.13
+  pullPolicy: IfNotPresent
+
+persistence:
+  enabled: true
+  storageClass: "local-path"
+  size: 10Gi
+
+ingress:
+  enabled: true
+  className: "traefik"
+  hosts:
+    - host: hermes.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+webui:
+  authDisabled: true
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 3000m
+      memory: 4Gi

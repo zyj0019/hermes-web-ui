@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "hermes-web-ui.fullname" . }}
+  labels:
+    {{- include "hermes-web-ui.labels" . | nindent 4 }}
+  {{- with .Values.podAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "hermes-web-ui.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "hermes-web-ui.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "hermes-web-ui.serviceAccountName" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: hermes-data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "hermes-web-ui.pvcName" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: webui-data
+          emptyDir: {}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+
+      containers:
+        - name: {{ .Values.webui.name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: NODE_OPTIONS
+              value: "--max-old-space-size=4096"
+            - name: PORT
+              value: {{ .Values.webui.port | quote }}
+            - name: UPSTREAM
+              value: "http://localhost:{{ .Values.webui.upstreamPort }}"
+            - name: HOME
+              value: "/home/agent"
+            - name: HERMES_HOME
+              value: "/home/agent/.hermes"
+            - name: HERMES_BIN
+              value: "/opt/hermes/.venv/bin/hermes"
+            - name: AUTH_DISABLED
+              value: {{ .Values.webui.authDisabled | quote }}
+            - name: CORS_ORIGINS
+              value: {{ .Values.webui.corsOrigins | quote }}
+            - name: PATH
+              value: "/opt/hermes/.venv/bin:/opt/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            {{- if .Values.webui.authToken }}
+            - name: AUTH_TOKEN
+              value: {{ .Values.webui.authToken | quote }}
+            {{- end }}
+            {{- with .Values.webui.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.webui.extraEnvFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.webui.port }}
+              protocol: TCP
+          {{- with .Values.webui.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.webui.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.webui.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: hermes-data
+              mountPath: /home/agent/.hermes
+            - name: hermes-data
+              mountPath: /home/agent/.hermes-web-ui
+              subPath: {{ .Values.persistence.webuiSubPath | quote }}
+            - name: webui-data
+              mountPath: /app/dist/data
+            {{- with .Values.webuiExtraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}

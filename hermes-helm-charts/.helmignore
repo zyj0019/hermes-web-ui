@@ -1,0 +1,14 @@
+# Patterns to ignore when packaging Helm charts
+.git
+.gitignore
+.helmignore
+*.tgz
+*.tar.gz
+.DS_Store
+*.swp
+*.bak
+*.tmp
+*.log
+.vscode/
+.idea/
+node_modules/
